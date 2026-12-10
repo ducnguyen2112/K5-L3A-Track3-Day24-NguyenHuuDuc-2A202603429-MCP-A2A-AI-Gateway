@@ -16,7 +16,7 @@ Các khoảng trên giả định khoảng 350–800 lời gọi cho 100 case; s
 
 ## 1. Thí nghiệm độ bền
 
-Số liệu lấy nguyên từ results/runs.csv, 100 case/điều kiện, retry mặc định tối đa 3 attempt. Commit dự đoán: `e2b1492`. Không chạy lại các điều kiện fault để chọn kết quả. Lần dev đầu phục vụ triển khai; sau đó bổ sung verifier kiểm entity/schema trước ba thí nghiệm. Ba thí nghiệm và final dùng cùng workflow SHA.
+Số liệu lấy nguyên từ results/runs.csv, 100 case/điều kiện, retry mặc định tối đa 3 attempt. Commit dự đoán: `e2b1492`. Không chạy lại các điều kiện fault để chọn kết quả. Lần dev đầu phục vụ triển khai; sau đó bổ sung verifier kiểm entity/schema trước ba thí nghiệm. Ba thí nghiệm và lần final đầu dùng SHA CRLF 916578579773. Trước khi push, chuẩn hóa workflow.py sang LF để khớp byte lưu trong Git (SHA 2dfa283480de), rồi chạy lại final và đóng gói lại. Chỉ thay đổi xuống dòng, không thay logic; lần final mới giống toàn bộ kết luận/tiền/entity của 100 case cũ, chỉ khác evidence ref do khởi động lại server. Giữ nguyên mọi số đo cũ, không chạy lại fault.
 
 | note | workflow_sha | requests | server_calls | retries | failures | fallback_cases |
 |---|---|---:|---:|---:|---:|---:|
@@ -24,6 +24,7 @@ Số liệu lấy nguyên từ results/runs.csv, 100 case/điều kiện, retry 
 | fault=0.05 | 916578579773 | 385 | 406 | 21 | 0 | 0 |
 | fault=0.2 | 916578579773 | 381 | 462 | 81 | 2 | 2 |
 | final | 916578579773 | 385 | 385 | 0 | 0 | 0 |
+| final | 2dfa283480de | 385 | 385 | 0 | 0 | 0 |
 
 Ở fault=0.05, 21 retry che được lỗi tiêm mà không có lời gọi thất bại cuối cùng, 0/100 case fallback. Ở fault=0.2, có 81 retry, 2 failure transient và 2/100 case fallback: L3A_MOCK_075 và L3A_MOCK_076, đều do get_payments lỗi 503 ở cả 3 attempt. Hai case này ra insufficient_evidence, confidence 0.2, refund 0 thay vì đoán tiền. 9 case thiếu dữ liệu đơn hàng trong lần final là kết luận nghiệp vụ từ found=false, không phải fallback do lỗi gateway.
 
@@ -61,7 +62,7 @@ Các ref dưới đây lấy từ outputs và trace của lần final, không l�
 
 ### 3.1 L3A_MOCK_007: insufficient_evidence
 
-Khách nói đã trả tiền nhưng không nghe phản hồi. Order agent gọi get_order và nhận found=false; ref `ev_MOCK_YUbYVI3MbBAcz_qfr2SVZ6UTV-4e2gY0`. Không có đơn để kiểm capture hay trách nhiệm, không dùng số tiền/lời khai làm sự thật. Kết luận insufficient_evidence, needs_investigation, confidence 0.2, refund 0 BRL, party unknown, ESCALATE_TO_MANUAL_REVIEW. Đây là evidence của sự vắng mặt, không đủ cơ sở kết luận unsupported_claim.
+Khách nói đã trả tiền nhưng không nghe phản hồi. Order agent gọi get_order và nhận found=false; ref `ev_MOCK_KQRB9tMety5D5ke0oXWJ4KA0CoMaaIM5`. Không có đơn để kiểm capture hay trách nhiệm, không dùng số tiền/lời khai làm sự thật. Kết luận insufficient_evidence, needs_investigation, confidence 0.2, refund 0 BRL, party unknown, ESCALATE_TO_MANUAL_REVIEW. Đây là evidence của sự vắng mặt, không đủ cơ sở kết luận unsupported_claim.
 
 ### 3.2 L3A_MOCK_021: hai nguồn ngày giao lệch nhau
 
@@ -69,11 +70,11 @@ Khách nói trễ 22 ngày. Order ghi ngày giao 2018-01-08 17:35:24, shipment g
 
 | Agent/tool | Evidence ref |
 |---|---|
-| order-agent / get_order | `ev_MOCK_V-UGAV3ypwOJHm4VgeiAnRv6_aC8_47i` |
-| shipment-agent / get_shipment | `ev_MOCK_2sh7QkhHy3MwhRy82TERc0gIgeYRclbB` |
-| policy-agent / get_policy(data_sources) | `ev_MOCK_YAiKX2XTVHydLckezV9DQAUGsiTZmpiR` |
-| policy-agent / get_policy(late_delivery) | `ev_MOCK_nrr961XBOgCqgjD-g0Ah3_qfHA63vH-E` |
-| order-agent / get_order_items | `ev_MOCK__eiRNXh9yRcHg_tB39fgktKwXSYbTIO1` |
+| order-agent / get_order | `ev_MOCK_CE55MfGSQYhVI9AHbBfngb9r1xVJxUo9` |
+| shipment-agent / get_shipment | `ev_MOCK_ebjdahqLEdMQaOTMUrawqV2u7a-XGLGz` |
+| policy-agent / get_policy(data_sources) | `ev_MOCK_tWm2dNRC5vzKEY-1jMfQtacOcNYxE6HS` |
+| policy-agent / get_policy(late_delivery) | `ev_MOCK_X3_wAUXffS-T_in3aSQK9069-snW7OIh` |
+| order-agent / get_order_items | `ev_MOCK_WO5513J3gZ_pRmu2b1tphscpzrPTKOM8` |
 
 Kết luận late_delivery_logistics, action_required, confidence 0.95, refund 14.10 BRL; data_conflicts chọn shipment với PREFER_CARRIER_TRACKING. 0.95 là quy ước dựa trên bằng chứng và policy trong lab, chưa được hiệu chuẩn.
 
@@ -83,13 +84,13 @@ Khách nói trễ 11 ngày nhưng shipment giao 2017-05-18 18:30:02 so với h�
 
 | Agent/tool | Evidence ref |
 |---|---|
-| order-agent / get_order | `ev_MOCK_tSjHYAnSEoJhyV8jEkH7gwBsSq4NYclM` |
-| shipment-agent / get_shipment | `ev_MOCK_oZX3hppqr2PWjpaDh6XaelCj5nnidZK7` |
-| policy-agent / get_policy(data_sources) | `ev_MOCK_iN1rH9CYz8luW5VVdUTnNJVwLtHxl9GF` |
-| policy-agent / get_policy(late_delivery) | `ev_MOCK_VECehNCl93vjWaVDuFTA_JdhT8BWv2aH` |
-| order-agent / get_order_items | `ev_MOCK_X2K4RZVQrAE1HI4_FiFFW6pnX7R2dVFd` |
-| order-agent / get_seller, seller thứ nhất | `ev_MOCK_by-7JuOO3XPE0QOT4dlTtIexp45s5Oty` |
-| order-agent / get_seller, seller thứ hai | `ev_MOCK_kNAEkiXl0T81uHsX2FltmpDJ-_lpV_s0` |
+| order-agent / get_order | `ev_MOCK_iFVuET3d2vm9w7UXhTmXijJIPsbNZZlk` |
+| shipment-agent / get_shipment | `ev_MOCK_1LMAQXLUSnSQuY0tUMxGkYDp8foa2CsY` |
+| policy-agent / get_policy(data_sources) | `ev_MOCK_8kLso1k3dejEK49oo_UCILrW7AivhAFw` |
+| policy-agent / get_policy(late_delivery) | `ev_MOCK_b3gmMz5ifUdlBXM1egNntb3t1nslESV3` |
+| order-agent / get_order_items | `ev_MOCK_oqYFBZG1j0Ha0c0jCZ70neJ-X1RGy76G` |
+| order-agent / get_seller, seller thứ nhất | `ev_MOCK_VJg0BhPoZ-3cRXpblFh-8MLg2rnAQO1x` |
+| order-agent / get_seller, seller thứ hai | `ev_MOCK_7NU0AkoVrSYiql_a4jKcmwsyo06C2Fbq` |
 
 Kết luận action_required, confidence 0.95 cho nhãn late_delivery_seller. Điểm chưa chắc: đơn có 2 seller và chỉ có 1 mốc bàn giao cấp đơn, chưa có tracking theo seller/item. affected_entities giữ cả 2 seller_ids nhưng responsible_parties để party_type=seller, party_id=null để không tự chỉ đích danh một seller. Confidence này không diễn đạt được bất định ở cấp party_id; cải tiến cần evidence bàn giao riêng từng kiện và confidence theo từng claim. Chưa có scorer/đánh giá thủ công độc lập để khẳng định nhánh này được chấm đúng hoàn toàn.
 

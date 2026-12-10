@@ -82,3 +82,15 @@ Course release v2 được kiểm SHA-256 theo script gốc. Olist tải công k
 ```
 
 Các luật không ngẫu nhiên; server fault, jitter và ref IDs không cố định seed nên retry/fallback có thể thay đổi. Không chạy lại để chọn số đẹp. runs.csv giữ mọi run, workflow SHA và note. Selfcheck chứa 18 kiểm tra bằng fixture tổng hợp, chỉ ghi trace vào thư mục tạm, không ghi artifacts nộp và không sửa tests/ của đề. Các lần dev phục vụ phát triển; fault đo độ bền; final là kết quả đóng gói.
+
+### Kiểm tra trước khi push
+
+`workflow_sha` của đề băm byte thô, nên CRLF và LF tạo hai SHA khác nhau dù code giống nhau. Ba thí nghiệm và final đầu dùng CRLF (`916578579773`). Trước push đã chuẩn hóa workflow.py sang đúng LF lưu trong Git (`2dfa283480de`), chạy lại final không lỗi, đối chiếu 100 output giữ nguyên kết luận/tiền/entity và tạo lại ZIP. Giữ nguyên lịch sử số đo, cập nhật report sang ref của lần final mới. Không sửa results.py hoặc .gitattributes.
+
+Repo local đặt `core.autocrlf=input`. Để tái lập cùng byte/SHA khi clone trên Windows, dùng:
+
+```powershell
+git -c core.autocrlf=false clone https://github.com/ducnguyen2112/K5-L3A-Track3-Day24-NguyenHuuDuc-2A202603429-MCP-A2A-AI-Gateway.git
+```
+
+GitHub API không xác thực đã xác nhận fork public trước khi push. LMS vẫn cần người học tự nộp link fork theo SUBMISSION.md.
