@@ -1,0 +1,2 @@
+# Optional browser evidence capture; the app itself uses .[advanced].
+playwright==1.66.0

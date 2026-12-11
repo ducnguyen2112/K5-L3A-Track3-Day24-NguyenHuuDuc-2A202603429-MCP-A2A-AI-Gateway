@@ -106,8 +106,48 @@ Kết luận action_required, confidence 0.95 cho nhãn late_delivery_seller. Đ
 
 ## 5. Ghi nhận hỗ trợ
 
-Codex hỗ trợ đọc yêu cầu, viết code, thiết kế, chạy kiểm thử và tổng hợp số đo. Tài liệu sử dụng: README.md, RULES.md, RUBRIC.md, SUBMISSION.md, docs/GUIDE.md, docs/mock-server.md, docs/resilience.md và schema công khai trong contracts/. Không có trao đổi với người khác trong phiên làm bài này. Người nộp cần tự đọc, hiểu và giải thích được code theo yêu cầu của coach.
+Codex hỗ trợ đọc yêu cầu, viết code, thiết kế, chạy kiểm thử và tổng hợp số đo; đồng thời viết hai bonus, test protocol, host local và script chụp demo bằng Edge. Tài liệu sử dụng: README.md, RULES.md, RUBRIC.md, SUBMISSION.md, docs/GUIDE.md, docs/mock-server.md, docs/resilience.md, hai đề trong docs/advanced/, schema công khai trong contracts/, tài liệu MCP Apps/AG-UI và API của SDK đã cài. Không có trao đổi với người khác trong phiên làm bài này. Người nộp cần tự đọc, hiểu và giải thích được code theo yêu cầu của coach.
 
-## 6. Bonus
+## 6. Bonus: MCP Apps và AG-UI
 
-Chưa thực hiện bonus; ưu tiên hoàn thành các yêu cầu bắt buộc.
+Hoàn thành code hai bài trong [advanced/](../../advanced/README.md), tách khỏi workflow và artifact phần bắt buộc. Thực hiện ngày 11/12/2026; không tuyên bố coach đã gia hạn hoặc đã chấm +10 điểm.
+
+### 6.1 MCP Apps: case-review và host local
+
+Server có review_case, flag_case, list_cases và list_flagged. review_case gắn resource ui://case-review/review.html (MIME text/html;profile=mcp-app), trả cả structuredContent và text fallback. flag_case có visibility=["app"]; case_id dùng CASE_ID_PATTERN, reason_code theo regex của đề, file flag ghi riêng trong review/flags.jsonl. Cặp case/reason trùng chỉ có một dòng.
+
+UI hiển thị assessment, refund/refund_lines, responsible_parties, data_conflicts, timeline và từng evidence_ref với agent tiêu thụ nó. Ref không có tool_result_consumed được hiển thị là unlinked. Host local ở /review lấy resource/tool qua MCP Client in-process, hiển thị iframe sandbox, thực hiện handshake JSON-RPC postMessage và chuyển lời gọi flag từ app. Không gọi Evidence Gateway từ server review.
+
+Demo đã duyệt L3A_MOCK_021, L3A_MOCK_022 và L3A_MOCK_007. Case 007 được đánh dấu LOW_CONFIDENCE; gọi lại không tạo flag thứ hai. HTML không CDN, chỉ nhận message từ parent, render bằng textContent.
+
+![Review case có xung đột nguồn](../../advanced/evidence/review-021.png)
+
+![Review case nhiều seller](../../advanced/evidence/review-022.png)
+
+![Case thiếu bằng chứng và flag idempotent](../../advanced/evidence/review-007.png)
+
+### 6.2 AG-UI: timeline trực tiếp và chat
+
+Backend nhận RunAgentInput và stream SSE chuẩn bằng AG-UI SDK. ObservingGateway/ObservingTrace bọc nguyên solve_case; AttemptSource quan sát transport bên trong ResilientGateway để hiển thị retry thật. TOOL_CALL_RESULT chỉ gửi evidence_ref/domain/found. Trace demo dùng traces/agui-<uuid>.jsonl; audit demo ghi advanced/runtime/agui-audit.jsonl. Không sửa hoặc ghi đè trace/audit nộp chính.
+
+STATE_SNAPSHOT khởi tạo state; STATE_DELTA thêm timeline và thay output/status. Mỗi run có RUN_STARTED đầu tiên và đúng một RUN_FINISHED hoặc RUN_ERROR cuối. Lỗi đóng step còn mở và redact thông báo; đóng tab hủy task.
+
+Bộ ảnh cuối được chụp bằng Edge/Playwright lúc 17:07:08 ngày 11/12/2026 (UTC+7). Với server fault=0.05, lần điều tra được chụp xử lý L3A_MOCK_022 với 7 logical tool calls, 1 retry thật, 27 workflow events và kết thúc done/RUN_FINISHED. Kết quả hoàn 32.65 BRL. Chat cùng thread hỏi “Hoàn bao nhiêu?” và trả “Recommended refund: 32.65 BRL.” từ output đã validate trong RAM; không đọc client-supplied output hoặc gọi LLM.
+
+Đã chạy lại script browser khi sửa lỗi chụp iframe của Edge; bộ evidence cuối ghi một lần thử điều tra, có retry và hoàn tất. Đây là tìm tình huống để trình diễn, không phải phép đo độ bền mới hoặc ước lượng tỷ lệ lỗi. Các lần fault của phần bắt buộc trong runs.csv không đổi.
+
+![Timeline có retry thật và chat từ output](../../advanced/evidence/agui-live-retry-chat.png)
+
+Log gốc: [agui-events.jsonl](../../advanced/evidence/agui-events.jsonl).
+Manifest: [demo-proof.json](../../advanced/evidence/demo-proof.json).
+Manifest lưu SHA-256 trước/sau 104 artifact chính (100 output, ZIP, runs.csv, trace và workflow.py): tất cả không đổi. Browser không có pageerror; kiểm tra màn hình 390px không bị tràn ngang ở giao diện AG-UI.
+
+### 6.3 Kiểm thử, tái lập và giới hạn
+
+- 65 test của đề + 14 test bonus = 79 PASS; thêm 18 selfcheck PASS, tổng 97 kiểm tra.
+- Test MCP Client in-process kiểm metadata, HTML MIME, text fallback, invalid path/reason, idempotence và unlinked evidence.
+- Test AG-UI kiểm thứ tự tool/text/step/run, dựng state từ JSON Patch, retry quan sát được, chat không tin state của client, solver lỗi thành terminal RUN_ERROR, HTTP SSE/Origin và disconnect hủy solver.
+- Ruff PASS cho code bonus và các module giải bài. day24 verify vẫn PASS 9/9.
+- Lệnh cài đặt, chạy hai server, mở UI, test và chụp lại demo nằm trong advanced/README.md.
+
+Môi trường bonus: Python 3.12.7, mcp 2.3.0, ag-ui-protocol 1.0.0, starlette 1.10.0, uvicorn 0.56.0, playwright 1.66.0; browser channel msedge. Không dùng LLM runtime. Host Apps là host tối thiểu tự xây, chưa kiểm tra trên mọi host bên ngoài. Demo local một người dùng, không có auth đa tenant; flags hỗ trợ một server process; tối đa 4 run đồng thời và 128 output thread trong RAM, restart mất chat context. Việc tính điểm bonus sau hạn gốc phụ thuộc thông báo/gia hạn của coach.

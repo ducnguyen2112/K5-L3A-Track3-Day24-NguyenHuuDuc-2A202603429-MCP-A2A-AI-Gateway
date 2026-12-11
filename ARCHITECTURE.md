@@ -94,3 +94,15 @@ git -c core.autocrlf=false clone https://github.com/ducnguyen2112/K5-L3A-Track3-
 ```
 
 GitHub API không xác thực đã xác nhận fork public trước khi push. LMS vẫn cần người học tự nộp link fork theo SUBMISSION.md.
+
+## Phần mở rộng bonus (11/12/2026)
+
+Code trong `advanced/`, hướng dẫn tại [advanced/README.md](advanced/README.md). Không sửa workflow, gateway, CLI hay artifact nộp chính để thêm bonus.
+
+`case_review.py` là server MCP Apps riêng: chỉ đọc output/trace; `review_case` trả bundle review, timeline và evidence→consuming agents. Resource HTML tự chứa chạy trong iframe sandbox, giao tiếp JSON-RPC bằng postMessage. Host local `app.py` lấy tool/resource qua MCP Client in-process. `flag_case` chỉ được quảng bá cho app, kiểm case/reason, ghi idempotent vào `review/flags.jsonl`; một server process dùng khóa thread khi append. Text fallback phục vụ host không hỗ trợ Apps. Không gọi Evidence Gateway từ review server.
+
+AG-UI dùng `RunEngine` → `ObservingGateway(ResilientGateway(AttemptSource(raw MCP)))` và `ObservingTrace`. Wrapper ngoài ghi lifecycle logical tool call; wrapper trong ghi attempt thật bằng CUSTOM mcp_attempt, nên retry được nhìn thấy mà không nhân đôi evidence. Trace chỉ ghi vào `traces/agui-<uuid>.jsonl`. SSE được validate bằng AG-UI SDK, frontend tự parse SSE/áp JSON Patch; cuối stream chỉ có RUN_FINISHED hoặc RUN_ERROR. Lỗi được redact; disconnect hủy producer. Không stream payload gốc của tool, prompt, key hoặc dữ liệu khách đầy đủ.
+
+Chat dùng output đã validate trong RAM theo threadId, không tin client state. Đây là bộ luật tra cứu refund/responsibility/evidence, không dùng LLM. Server local một người dùng, tối đa 4 run đồng thời/128 output thread; restart mất chat context. Không phải hệ thống đa tenant có đăng nhập hay lịch sử bền vững.
+
+14 test bonus nằm trong `advanced/tests/`, bổ sung cho 65 test có sẵn và 18 selfcheck. Demo Edge/Playwright duyệt ba case, kiểm flag trùng, quan sát retry thật ở fault=0.05 và hỏi tiếp. Ảnh/log/manifest tại `advanced/evidence/`; manifest kiểm SHA-256 104 artifact chính trước/sau demo để chứng minh bonus không thay đổi chúng. Bonus làm ngày 11/12, việc tính điểm theo gia hạn/thông báo của coach.
